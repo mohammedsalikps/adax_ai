@@ -47,8 +47,11 @@ them locally before a pull request that changes the API, the schema or a screen.
 
 The CI runner is Linux. Known differences from Windows:
 
-- `apps/api/test/llm-lock.test.ts` fails on Linux because `services/llm/runtime.lock.json` pins a
-  llama.cpp runtime for `win32-x64` only. CI does not run it.
+- `services/llm/runtime.lock.json` pins a llama.cpp runtime for `win32-x64` only, so
+  `scripts/llm.mjs` refuses to run on Linux. In `apps/api/test/llm-lock.test.ts` the three tests
+  that read the launcher's `--dry-run` plan are therefore skipped on Linux (reported as skipped,
+  with the reason in the suite name) and one test checks the refusal instead; the rest of the file
+  runs, and CI runs it. On a pinned platform the three tests run and the refusal test is skipped.
 - The thermal tests that need the sample images are skipped unless the samples have been fetched
   (`node scripts/fetch-thermal-samples.mjs`, part of `npm run setup`).
 - `scripts/db.mjs` (embedded PostgreSQL) is not verified on Linux or macOS, and PostgreSQL refuses to

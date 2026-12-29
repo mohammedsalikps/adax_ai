@@ -255,7 +255,7 @@ All services listen on localhost only.
 | Command | Purpose |
 | --- | --- |
 | `npm run setup` | One-time / repeatable local setup |
-| `npm run dev` | Start PostgreSQL (if needed), API, web and Python service |
+| `npm run dev` | Start PostgreSQL (if needed), then the API, the web app, the thermal and speech Python services and, if installed, the local language-model server |
 | `npm run demo:seed` | Add the synthetic demo patient (idempotent) |
 | `npm run db:start` / `db:stop` / `db:status` | PostgreSQL lifecycle |
 | `npm run db:selftest` | Persistence check: write → clean stop → start → read, plus UTF-8 round-trip |

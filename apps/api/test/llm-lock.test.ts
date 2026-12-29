@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { pinnedLocalModel } from '../src/ai/providers.ts'
@@ -17,6 +18,12 @@ const runtime = JSON.parse(read('services', 'llm', 'runtime.lock.json'))
 const launcher = read('scripts', 'llm.mjs')
 const HEX64 = /^[0-9a-f]{64}$/
 const HEX40 = /^[0-9a-f]{40}$/
+// The launcher's own name for the computer it runs on (scripts/llm.mjs, PLATFORM). Its plan names the server program, which exists only for a
+// platform pinned in runtime.lock.json: on any other one the launcher refuses, so the tests that read the plan are skipped there, visibly,
+// and the refusal itself is tested instead.
+const HOST_PLATFORM = `${os.platform()}-${os.arch()}`
+const HOST_IS_PINNED = Object.hasOwn(runtime.assets, HOST_PLATFORM)
+const NOT_PINNED = `skipped on ${HOST_PLATFORM}: runtime.lock.json pins only ${Object.keys(runtime.assets).join(', ')}`
 
 describe('the pinned model', () => {
   it('names one exact file: a revision, a size and a SHA-256, from a URL that carries that revision', () => {
@@ -55,7 +62,7 @@ function dryRun(extraEnv: Record<string, string> = {}) {
   return { status: r.status, out: r.stdout, err: r.stderr }
 }
 
-describe('the launcher, run without starting anything', () => {
+describe.skipIf(!HOST_IS_PINNED)(`the launcher, run without starting anything${HOST_IS_PINNED ? '' : ` (${NOT_PINNED})`}`, () => {
   it('would start the server closed in: offline, no web page, no slot endpoints, one request at a time, a browser origin that cannot exist, loopback only', () => {
     const r = dryRun()
     expect(r.status, r.err).toBe(0)
@@ -89,6 +96,17 @@ describe('the launcher, run without starting anything', () => {
     expect(dryRun({ LLM_HOST: '0.0.0.0' }).status).toBe(1)
     expect(dryRun({ LLM_HOST: '0.0.0.0' }).err).toMatch(/not a loopback address/)
     for (const yes of ['1', 'true']) expect(dryRun({ LLM_HOST: '0.0.0.0', LLM_ALLOW_NON_LOOPBACK: yes }).status, yes).toBe(0)
+  })
+})
+
+describe.skipIf(HOST_IS_PINNED)('the launcher, on a platform with no pinned runtime', () => {
+  it('refuses to plan a start, and says which platforms are pinned and how one is added', () => {
+    const r = dryRun()
+    expect(r.status).toBe(1)
+    expect(r.out.trim()).toBe('')
+    expect(r.err).toContain(`No pinned llama.cpp runtime for ${HOST_PLATFORM}`)
+    expect(r.err).toContain(`Pinned: ${Object.keys(runtime.assets).join(', ')}`)
+    expect(r.err).toContain('services/llm/runtime.lock.json')
   })
 })
 

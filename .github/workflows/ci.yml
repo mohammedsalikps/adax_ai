@@ -50,8 +50,9 @@ jobs:
       - name: Web unit tests
         run: npm run test:web
 
-      # Only the API test files that do not touch PostgreSQL. llm-lock.test.ts is
-      # left out: the pinned llama.cpp runtime exists for win32-x64 only.
+      # Only the API test files that do not touch PostgreSQL. In llm-lock.test.ts
+      # the three launcher dry-run tests are skipped on this runner (reported as
+      # skipped): the pinned llama.cpp runtime exists for win32-x64 only.
       - name: API tests that need no database
         working-directory: apps/api
         run: >-
@@ -60,6 +61,7 @@ jobs:
           test/consult-inputs.test.ts
           test/eval-wer.test.ts
           test/extract-rules.test.ts
+          test/llm-lock.test.ts
           test/mana-answer.test.ts
           test/speech.test.ts
 
