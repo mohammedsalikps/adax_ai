@@ -275,7 +275,8 @@ All services listen on localhost only.
 | `npm test` | API, web, Python and end-to-end tests |
 | `npm run test:api` | Vitest against the real test database `adaxai_test` |
 | `npm run test:web` | Service-worker caching policy (node --test) |
-| `npm run test:thermal` | pytest |
+| `npm run test:thermal` | pytest (thermal service) |
+| `npm run test:speech` | pytest (speech service; the real-model test is skipped unless the model is installed) |
 | `npm run test:e2e` | Playwright (desktop + mobile Chromium) with axe WCAG 2.2 AA and phone-overflow checks |
 | `npm run lint` | oxlint (warnings fail) + ruff |
 | `npm run typecheck` | TypeScript across all workspaces and the e2e tests |
@@ -436,6 +437,9 @@ packages/
   contracts/      Zod schemas shared by api and web
 services/
   thermal/        FastAPI service: thermal, image validation, dataset evaluation (Python)
+  speech/         FastAPI service: local speech-to-text with faster-whisper (Python)
+  llm/            Pinned llama.cpp runtime and model lock files for the local language model (no code)
+data/eval/        Synthetic evaluation sets (scripted consultations, consultation-draft and Mana cases) and recorded results
 config/           YAML settings (no secrets)
 docs/             PRODUCT_SPEC.md, DESIGN.md, AUDIT.md, STATUS.md, DEMO.md, DEVICES.md, adr/ (decisions)
 demo/             Synthetic consultation transcript
@@ -472,3 +476,15 @@ spikes/postgres/  PostgreSQL feasibility spike (reference only)
   (`uvicorn --reload`) occasionally miss changes on Windows; restart `npm run dev`.
 - **Windows PowerShell 5.1**: do not rewrite source files with `Get-Content`/`Set-Content`
   (ANSI encoding corrupts non-ASCII text).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the checks to run before a pull request and the
+rules about synthetic data.
+
+## License
+
+No license has been chosen yet; all rights reserved by the author until one is added.
+
+Third-party components keep their own licences; note in particular that `flyr` (used by the thermal
+service) is EUPL-1.2, as described under [Thermal imaging](#thermal-imaging-what-is-and-is-not-real).
