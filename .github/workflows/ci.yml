@@ -1,0 +1,73 @@
+name: CI
+
+# Runs only the checks that need no database, no secrets and no model download.
+# The database-backed API tests (`npm run test:api`) and the Playwright suite
+# (`npm run test:e2e`) are NOT run here; see CONTRIBUTING.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck, lint, database-free tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Create Python virtual environments (thermal and speech services)
+        run: |
+          node scripts/thermal.mjs venv
+          node scripts/speech.mjs venv
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint (oxlint + ruff)
+        run: npm run lint
+
+      - name: Web unit tests
+        run: npm run test:web
+
+      # Only the API test files that do not touch PostgreSQL. llm-lock.test.ts is
+      # left out: the pinned llama.cpp runtime exists for win32-x64 only.
+      - name: API tests that need no database
+        working-directory: apps/api
+        run: >-
+          npx vitest run
+          test/consult-eval.test.ts
+          test/consult-inputs.test.ts
+          test/eval-wer.test.ts
+          test/extract-rules.test.ts
+          test/mana-answer.test.ts
+          test/speech.test.ts
+
+      - name: Thermal service tests (pytest)
+        run: npm run test:thermal
+
+      - name: Speech service tests (pytest)
+        run: npm run test:speech
+
+      - name: Web production build
+        run: npm run build --workspace @adaxai/web
